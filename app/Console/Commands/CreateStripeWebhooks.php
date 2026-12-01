@@ -34,8 +34,8 @@ class CreateStripeWebhooks extends Command
         $this->components->info('Creating '.($mode === 'live' ? 'live' : 'sandbox').' webhook endpoints');
 
         foreach ([
-            'STRIPE_WEBHOOK_SECRET' => [$base.route('cashier.webhook', absolute: false), StripeWebhooks::subscriptionEvents(), false],
-            'STRIPE_CONNECT_WEBHOOK_SECRET' => [$base.route('stripe.webhook', absolute: false), StripeWebhooks::CONNECT_EVENTS, true],
+            'STRIPE_WEBHOOK_SECRET' => [StripeWebhooks::url('cashier.webhook', $base), StripeWebhooks::subscriptionEvents(), false],
+            'STRIPE_CONNECT_WEBHOOK_SECRET' => [StripeWebhooks::url('stripe.webhook', $base), StripeWebhooks::CONNECT_EVENTS, true],
         ] as $envKey => [$url, $events, $connect]) {
             if ($existing->contains($url)) {
                 $this->line("  {$url} already exists. Its signing secret is on the webhook's page in the Stripe Dashboard.");

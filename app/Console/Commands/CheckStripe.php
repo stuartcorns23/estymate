@@ -101,8 +101,8 @@ class CheckStripe extends Command
         $endpoints = collect($stripe->webhookEndpoints->all(['limit' => 100])->data);
 
         foreach ([
-            'Subscriptions' => [route('cashier.webhook'), StripeWebhooks::subscriptionEvents(), config('cashier.webhook.secret'), 'STRIPE_WEBHOOK_SECRET'],
-            'Connected accounts' => [route('stripe.webhook'), StripeWebhooks::CONNECT_EVENTS, config('services.stripe.connect_webhook_secret'), 'STRIPE_CONNECT_WEBHOOK_SECRET'],
+            'Subscriptions' => [StripeWebhooks::url('cashier.webhook'), StripeWebhooks::subscriptionEvents(), config('cashier.webhook.secret'), 'STRIPE_WEBHOOK_SECRET'],
+            'Connected accounts' => [StripeWebhooks::url('stripe.webhook'), StripeWebhooks::CONNECT_EVENTS, config('services.stripe.connect_webhook_secret'), 'STRIPE_CONNECT_WEBHOOK_SECRET'],
         ] as $label => [$url, $events, $secret, $secretName]) {
             if (! $secret) {
                 $this->problem("{$label}: {$secretName} is empty.");

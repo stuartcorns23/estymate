@@ -32,7 +32,6 @@ class StripeGoLiveTest extends TestCase
             'plans.plans.pro.stripe_price' => 'price_pro',
             'plans.plans.pro.stripe_yearly_price' => 'price_pro_yearly',
         ]);
-        url()->forceRootUrl('https://app.estymate.test');
     }
 
     protected function tearDown(): void
