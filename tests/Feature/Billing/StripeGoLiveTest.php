@@ -5,6 +5,7 @@ namespace Tests\Feature\Billing;
 use App\Models\User;
 use App\Support\Stripe\StripeWebhooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Laravel\Cashier\Console\WebhookCommand;
 use Stripe\ApiRequestor;
 use Tests\Fakes\FakeStripeHttp;
@@ -64,14 +65,25 @@ class StripeGoLiveTest extends TestCase
         return $http;
     }
 
+    /**
+     * @return array{int, string}
+     */
+    private function check(): array
+    {
+        $code = Artisan::call('stripe:check');
+
+        return [$code, Artisan::output()];
+    }
+
     public function test_check_passes_when_live_stripe_is_set_up()
     {
         $this->fakeStripe();
 
-        $this->artisan('stripe:check')
-            ->expectsOutputToContain('Live keys.')
-            ->expectsOutputToContain('Stripe is set up.')
-            ->assertSuccessful();
+        [$code, $output] = $this->check();
+
+        $this->assertStringContainsString('Live keys.', $output);
+        $this->assertStringContainsString('Stripe is set up.', $output);
+        $this->assertSame(0, $code, $output);
     }
 
     public function test_check_stops_when_keys_are_from_different_modes()
@@ -92,12 +104,13 @@ class StripeGoLiveTest extends TestCase
         config(['plans.plans.starter.stripe_yearly_price' => null]);
         User::factory()->withBusiness()->create()->currentBusiness->forceFill(['stripe_id' => 'cus_sandbox'])->save();
 
-        $this->artisan('stripe:check')
-            ->expectsOutputToContain('Starter (yearly): no Stripe price id')
-            ->expectsOutputToContain('amount is 20.00, Estymate shows 24.00')
-            ->expectsOutputToContain('no enabled endpoint for https://app.estymate.test/stripe/webhook')
-            ->expectsOutputToContain('stripe:forget-sandbox')
-            ->assertFailed();
+        [$code, $output] = $this->check();
+
+        $this->assertSame(1, $code, $output);
+        $this->assertStringContainsString('Starter (yearly): no Stripe price id', $output);
+        $this->assertStringContainsString('amount is 20.00, Estymate shows 24.00', $output);
+        $this->assertStringContainsString('no enabled endpoint for https://app.estymate.test/stripe/webhook', $output);
+        $this->assertStringContainsString('stripe:forget-sandbox', $output);
     }
 
     public function test_webhooks_command_creates_both_endpoints()
