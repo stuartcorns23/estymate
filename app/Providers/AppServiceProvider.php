@@ -19,8 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(StripeGateway::class, fn () => new StripeClientGateway(
-            new StripeClient((string) config('services.stripe.secret')),
+        $this->app->bind(StripeClient::class, fn () => new StripeClient((string) config('services.stripe.secret')));
+
+        $this->app->bind(StripeGateway::class, fn ($app) => new StripeClientGateway(
+            $app->make(StripeClient::class),
             config('services.stripe.connect_webhook_secret'),
         ));
 
