@@ -33,6 +33,10 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // They have just typed their password, so adding a passkey straight
+        // after logging in doesn't ask for it again.
+        $request->session()->passwordConfirmed();
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 

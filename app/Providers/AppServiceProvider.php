@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Responses\PasskeyLoginResponse;
 use App\Models\Business;
 use App\Services\Assistant\Assistant;
 use App\Services\ExpenseReader\ClaudeExpenseReader;
@@ -10,6 +11,7 @@ use App\Services\Stripe\StripeClientGateway;
 use App\Services\Stripe\StripeGateway;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Cashier\Cashier;
+use Laravel\Passkeys\Contracts\PasskeyLoginResponse as PasskeyLoginResponseContract;
 use Stripe\StripeClient;
 
 class AppServiceProvider extends ServiceProvider
@@ -49,5 +51,8 @@ class AppServiceProvider extends ServiceProvider
         if (config('plans.stripe_tax')) {
             Cashier::calculateTaxes();
         }
+
+        // Bound in boot so it replaces the passkeys package's default response.
+        $this->app->singleton(PasskeyLoginResponseContract::class, PasskeyLoginResponse::class);
     }
 }
