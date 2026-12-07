@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\BillingController;
 use App\Http\Controllers\Settings\BusinessController;
 use App\Http\Controllers\Settings\DocumentDesignController;
+use App\Http\Controllers\Settings\PasskeyController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\PaymentsController;
 use App\Http\Controllers\Settings\ProfileController;
@@ -19,6 +20,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update'])->name('password.update');
+
+    // Adding or removing a passkey needs a recent password or passkey confirmation.
+    Route::get('settings/passkeys', [PasskeyController::class, 'index'])->middleware('password.confirm')->name('passkeys.index');
 
     Route::get('settings/appearance', function () {
         return Inertia::render('settings/appearance');

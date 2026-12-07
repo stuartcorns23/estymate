@@ -1,4 +1,5 @@
 import PageHeader from '@/components/page-header';
+import { PasskeyPrompt } from '@/components/passkey-prompt';
 import PeriodFilter, { periodParam } from '@/components/period-filter';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -210,6 +211,8 @@ export default function Dashboard({ totals, overdueInvoices, openEstimates, usag
                         </>
                     }
                 />
+
+                <PasskeyPrompt />
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                     <Stat
