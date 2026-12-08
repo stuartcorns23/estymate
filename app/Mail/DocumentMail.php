@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Document;
+use App\Support\DocumentEmail;
 use App\Support\DocumentPdf;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Attachment;
@@ -31,7 +32,11 @@ class DocumentMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.document');
+        return new Content(
+            view: 'mail.document-html',
+            text: 'mail.document',
+            with: DocumentEmail::data($this->document, $this->body),
+        );
     }
 
     /**

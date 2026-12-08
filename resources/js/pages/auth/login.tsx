@@ -1,6 +1,8 @@
 import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { UnexpectedResponseError } from '@laravel/passkeys';
+import { usePasskeyVerify } from '@laravel/passkeys/react';
+import { Fingerprint, LoaderCircle } from 'lucide-react';
+import { FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -9,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
+import { passkeyErrorMessage, rememberPasskeyOnThisDevice } from '@/lib/passkeys';
 
 interface LoginForm {
     email: string;
@@ -27,6 +30,27 @@ export default function Login({ status, canResetPassword }: LoginProps) {
         password: '',
         remember: false,
     });
+
+    // Passkeys: Face ID, Touch ID, fingerprint or device PIN. With autofill,
+    // saved passkeys also show in the email field's suggestions.
+    const passkey = usePasskeyVerify({
+        autofill: true,
+        remember: data.remember,
+        onSuccess: (response) => {
+            rememberPasskeyOnThisDevice();
+            window.location.href = response.redirect ?? route('dashboard');
+        },
+        onError: (error) => {
+            // Already signed in, for example in another tab.
+            if (error instanceof UnexpectedResponseError && error.redirected) {
+                window.location.href = error.url;
+            }
+        },
+    });
+
+    // Autofill starts on page load; only show errors once the button is pressed.
+    const [passkeyPressed, setPasskeyPressed] = useState(false);
+    const passkeyError = passkeyPressed ? passkeyErrorMessage(passkey.errorInstance) : null;
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -49,7 +73,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             required
                             autoFocus
                             tabIndex={1}
-                            autoComplete="email"
+                            autoComplete="email webauthn"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             placeholder="email@example.com"
@@ -80,7 +104,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" tabIndex={3} />
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            tabIndex={3}
+                            checked={data.remember}
+                            onCheckedChange={(checked) => setData('remember', checked === true)}
+                        />
                         <Label htmlFor="remember">Remember me</Label>
                     </div>
 
@@ -88,6 +118,31 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Log in
                     </Button>
+
+                    {passkey.isSupported && (
+                        <div className="grid gap-2">
+                            <div className="text-muted-foreground flex items-center gap-3 text-xs uppercase">
+                                <span className="bg-border h-px flex-1" />
+                                or
+                                <span className="bg-border h-px flex-1" />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => {
+                                    setPasskeyPressed(true);
+                                    void passkey.verify();
+                                }}
+                                disabled={passkey.isLoading}
+                            >
+                                {passkey.isLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
+                                Sign in with a passkey
+                            </Button>
+                            <p className="text-muted-foreground text-center text-xs">Use Face ID, Touch ID, your fingerprint or your device PIN.</p>
+                            <InputError message={passkeyError ?? undefined} className="text-center" />
+                        </div>
+                    )}
                 </div>
 
                 <div className="text-muted-foreground text-center text-sm">
