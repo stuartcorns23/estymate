@@ -5,6 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
+import { flushCacheOnBusinessChange } from './lib/business-cache';
 import { registerServiceWorker } from './lib/pwa';
 
 declare global {
@@ -28,6 +29,9 @@ createInertiaApp({
 
 // This will set light / dark mode on load...
 initializeTheme();
+
+// Stops prefetched pages from showing the previous business after a switch.
+flushCacheOnBusinessChange();
 
 // Makes Estymate installable on phones and desktops (see public/sw.js).
 registerServiceWorker();
