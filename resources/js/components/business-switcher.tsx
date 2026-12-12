@@ -20,6 +20,8 @@ export function BusinessSwitcher() {
 
     const switchTo = (id: number) => {
         if (id !== auth.business?.id) {
+            // Drop prefetched pages first so nothing from this business is reused.
+            router.flushAll();
             router.put(route('current-business.update'), { business_id: id });
         }
     };
