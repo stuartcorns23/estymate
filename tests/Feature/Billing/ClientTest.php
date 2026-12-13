@@ -37,7 +37,7 @@ class ClientTest extends TestCase
         $this->actingAs($user);
         $client = Client::factory()->create();
 
-        $this->put("/clients/{$client->id}", ['name' => 'Renamed'])->assertRedirect('/clients');
+        $this->put("/clients/{$client->id}", ['name' => 'Renamed'])->assertRedirect("/clients/{$client->id}");
         $this->assertSame('Renamed', $client->fresh()->name);
 
         $this->delete("/clients/{$client->id}")->assertRedirect('/clients');
