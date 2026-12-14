@@ -65,7 +65,7 @@ export default function ClientsIndex({ clients, filters }: { clients: Paginated<
                                 {clients.data.map((client) => (
                                     <tr key={client.id} className="hover:bg-muted/30">
                                         <td className="px-4 py-3">
-                                            <Link href={route('clients.edit', client.id)} className="font-medium hover:underline">
+                                            <Link href={route('clients.show', client.id)} className="font-medium hover:underline">
                                                 {client.name}
                                             </Link>
                                         </td>

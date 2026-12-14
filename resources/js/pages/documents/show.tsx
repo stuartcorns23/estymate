@@ -73,7 +73,7 @@ interface DocumentDetail extends DocumentSummary {
     subtotal: number;
     tax_total: number;
     sent_at: string | null;
-    client: Client;
+    client: Client & { deleted_at?: string | null };
     items: Item[];
     vat_breakdown: { rate: string; net: number; tax: number }[];
     source: { number: string; label: string; url: string; issue_date: string } | null;
@@ -754,7 +754,15 @@ export default function ShowDocument({ type, document, statuses, paymentMethods,
                             <p className="text-muted-foreground mb-1 text-xs tracking-wide uppercase">
                                 {requestsPayment || isCreditNote ? 'Bill to' : isDeliveryNote ? 'Customer' : 'Prepared for'}
                             </p>
-                            <p className="font-medium">{document.client.name}</p>
+                            <p className="font-medium">
+                                {document.client.deleted_at ? (
+                                    document.client.name
+                                ) : (
+                                    <Link href={route('clients.show', document.client.id)} className="hover:underline">
+                                        {document.client.name}
+                                    </Link>
+                                )}
+                            </p>
                             {[
                                 document.client.contact_name,
                                 document.client.address_line_1,

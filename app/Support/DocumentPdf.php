@@ -130,7 +130,7 @@ class DocumentPdf
      *
      * @param  list<list<array{?string, string}>>  $lines
      */
-    private static function footerHeight(array $lines, ?string $footerText): int
+    public static function footerHeight(array $lines, ?string $footerText): int
     {
         // About 150 characters fit across the page at the footer's 8px size.
         $rows = 0;

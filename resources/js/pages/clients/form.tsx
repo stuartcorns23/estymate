@@ -33,7 +33,12 @@ export default function ClientForm({ client }: { client: Client | null }) {
     const title = client ? `Edit ${client.name}` : 'Add client';
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Clients', href: '/clients' },
-        { title: client ? client.name : 'Add client', href: '#' },
+        ...(client
+            ? [
+                  { title: client.name, href: route('clients.show', client.id) },
+                  { title: 'Edit', href: '#' },
+              ]
+            : [{ title: 'Add client', href: '#' }]),
     ];
 
     const { data, setData, post, put, processing, errors } = useForm<Record<ClientField, string>>({
@@ -115,7 +120,7 @@ export default function ClientForm({ client }: { client: Client | null }) {
                 <div className="flex items-center gap-2">
                     <Button disabled={processing}>{client ? 'Save' : 'Add client'}</Button>
                     <Button variant="ghost" asChild>
-                        <Link href={route('clients.index')}>Cancel</Link>
+                        <Link href={client ? route('clients.show', client.id) : route('clients.index')}>Cancel</Link>
                     </Button>
                     {client && (
                         <Button type="button" variant="ghost" className="text-destructive ml-auto" onClick={destroy}>

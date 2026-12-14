@@ -6,6 +6,7 @@ use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientImportController;
+use App\Http\Controllers\ClientStatementController;
 use App\Http\Controllers\CurrentBusinessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentActionController;
@@ -54,7 +55,9 @@ Route::middleware(['auth', 'business'])->group(function () {
     Route::get('clients/import', [ClientImportController::class, 'create'])->name('clients.import');
     Route::post('clients/import/preview', [ClientImportController::class, 'preview'])->name('clients.import.preview');
     Route::post('clients/import', [ClientImportController::class, 'store'])->name('clients.import.store');
-    Route::resource('clients', ClientController::class)->except('show');
+    Route::resource('clients', ClientController::class);
+    Route::get('clients/{client}/statement', [ClientStatementController::class, 'pdf'])->name('clients.statement');
+    Route::post('clients/{client}/statement/send', [ClientStatementController::class, 'send'])->name('clients.statement.send');
     Route::resource('products', ProductController::class)->except('show');
     Route::get('expenses/import', [ExpenseImportController::class, 'create'])->name('expenses.import');
     Route::post('expenses/import/preview', [ExpenseImportController::class, 'preview'])->name('expenses.import.preview');

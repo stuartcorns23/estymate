@@ -7,7 +7,7 @@
     $footerReserve = $footerBox + 16;
 @endphp
 <meta charset="utf-8">
-<title>{{ $document->type->label() }} {{ $document->number }}</title>
+<title>{{ $pdfTitle ?? $document->type->label().' '.$document->number }}</title>
 <style>
     @page { margin: {{ $marginY }}px {{ $marginX }}px {{ $marginY + $footerReserve }}px; }
     * { box-sizing: border-box; }
