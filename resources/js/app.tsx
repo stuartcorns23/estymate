@@ -7,6 +7,7 @@ import { route as routeFn } from 'ziggy-js';
 import { initializeTheme } from './hooks/use-appearance';
 import { flushCacheOnBusinessChange } from './lib/business-cache';
 import { registerServiceWorker } from './lib/pwa';
+import { recoverFromFailedLoad, reloadOnStaleAssets } from './lib/recover';
 
 declare global {
     const route: typeof routeFn;
@@ -18,7 +19,9 @@ createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx')),
     setup({ el, App, props }) {
-        const root = createRoot(el);
+        // If a page crashes (for example when the browser restores a tab),
+        // reload once instead of leaving a blank screen.
+        const root = createRoot(el, { onUncaughtError: recoverFromFailedLoad });
 
         root.render(<App {...props} />);
     },
@@ -26,6 +29,9 @@ createInertiaApp({
         color: '#10CFC3',
     },
 });
+
+// After a deploy, files from the previous build are gone: reload to get the new ones.
+reloadOnStaleAssets();
 
 // This will set light / dark mode on load...
 initializeTheme();

@@ -76,7 +76,7 @@ export default function ExpenseForm({ expense, categories, taxRates, suppliers, 
 
     const edit = <K extends keyof typeof data>(key: K, value: (typeof data)[K]) => {
         touched.current.add(key);
-        setData(key, value);
+        setData((previous) => ({ ...previous, [key]: value }));
     };
 
     const readDocument = async (file: File) => {
