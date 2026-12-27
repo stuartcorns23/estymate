@@ -10,13 +10,15 @@ use App\Enums\DocumentType;
 use App\Enums\PaymentMethod;
 use App\Mail\DocumentMail;
 use App\Models\Document;
+use App\Models\EmailLog;
+use App\Support\Email\ClientMailer;
 use App\Support\DocumentPdf;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class DocumentActionController extends Controller
 {
@@ -54,7 +56,13 @@ class DocumentActionController extends Controller
             $issueCreditNote->handle($document, DocumentStatus::Sent);
         }
 
-        Mail::to($validated['email'])->send(new DocumentMail($document, $validated['message']));
+        try {
+            ClientMailer::send($validated['email'], new DocumentMail($document, $validated['message']), EmailLog::KIND_DOCUMENT, $document);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['email' => 'The email could not be sent. Please check the address and try again.']);
+        }
 
         $document->sent_at = now();
         if ($document->status === DocumentStatus::Draft) {

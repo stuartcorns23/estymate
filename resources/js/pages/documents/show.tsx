@@ -1,4 +1,5 @@
 import DocumentStatusBadge from '@/components/document-status-badge';
+import { EmailLogList, formatDateTime } from '@/components/email-log';
 import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -26,6 +27,7 @@ import {
     type DocumentStatus,
     type DocumentSummary,
     type DocumentTypeInfo,
+    type EmailLogEntry,
     type Option,
     type SharedData,
 } from '@/types';
@@ -33,6 +35,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ChevronDown,
     Download,
+    Eye,
     FileMinus,
     FileOutput,
     Link as LinkIcon,
@@ -90,6 +93,13 @@ interface DocumentDetail extends DocumentSummary {
     refundable: number;
     balance_due: number;
     public_url: string;
+    emails: EmailLogEntry[];
+    views: {
+        count: number;
+        first_viewed_at: string | null;
+        last_viewed_at: string | null;
+        recent: { id: number; kind: 'page' | 'pdf'; device: string | null; viewed_at: string }[];
+    };
     payments: { id: number; amount: number; paid_on: string; method: string; reference: string | null }[];
     repeat_schedule: { frequency: string; next_issue_date: string; is_active: boolean } | null;
 }
@@ -513,6 +523,49 @@ function LinkedDocuments({ title, documents, money }: { title: string; documents
     );
 }
 
+function EmailsAndViews({ document }: { document: DocumentDetail }) {
+    if (document.emails.length === 0 && document.views.count === 0) {
+        return null;
+    }
+
+    return (
+        <div className="grid gap-6 md:grid-cols-2">
+            <section className="space-y-3">
+                <h2 className="font-medium">Emails</h2>
+                {document.emails.length > 0 ? (
+                    <EmailLogList emails={document.emails} />
+                ) : (
+                    <p className="text-muted-foreground text-sm">No emails sent from Estymate yet.</p>
+                )}
+            </section>
+            <section className="space-y-3">
+                <h2 className="font-medium">Client views</h2>
+                {document.views.count > 0 ? (
+                    <>
+                        <p className="text-muted-foreground text-sm">
+                            Opened {document.views.count === 1 ? 'once' : `${document.views.count} times`}, first on{' '}
+                            {formatDateTime(document.views.first_viewed_at)}.
+                        </p>
+                        <ul className="divide-y rounded-lg border">
+                            {document.views.recent.map((view) => (
+                                <li key={view.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                                    <span>
+                                        {view.kind === 'pdf' ? 'Downloaded the PDF' : 'Viewed online'}
+                                        {view.device && <span className="text-muted-foreground"> · {view.device}</span>}
+                                    </span>
+                                    <span className="text-muted-foreground text-xs">{formatDateTime(view.viewed_at)}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                ) : (
+                    <p className="text-muted-foreground text-sm">The client hasn't opened the link in the email yet.</p>
+                )}
+            </section>
+        </div>
+    );
+}
+
 function SendDialog({ type, document }: { type: DocumentTypeInfo; document: DocumentDetail }) {
     const [open, setOpen] = useState(false);
     const { data, setData, post, processing, errors } = useForm({
@@ -680,6 +733,16 @@ export default function ShowDocument({ type, document, statuses, paymentMethods,
                     <DocumentStatusBadge status={document.status} overdue={document.is_overdue} />
                     {document.sent_at && (
                         <span className="text-muted-foreground">Last sent {new Date(document.sent_at).toLocaleString('en-GB')}</span>
+                    )}
+                    {document.views.count > 0 ? (
+                        <span className="flex items-center gap-1 text-green-700 dark:text-green-400">
+                            <Eye className="size-4" /> Viewed by client {formatDateTime(document.views.last_viewed_at)}
+                        </span>
+                    ) : (
+                        document.sent_at && <span className="text-muted-foreground">Not viewed by the client yet</span>
+                    )}
+                    {document.emails[0] && ['bounced', 'failed', 'complained'].includes(document.emails[0].status) && (
+                        <span className="text-destructive">Last email {document.emails[0].status_label.toLowerCase()}, see Emails below</span>
                     )}
                     {document.source && (
                         <span className="text-muted-foreground">
@@ -913,6 +976,8 @@ export default function ShowDocument({ type, document, statuses, paymentMethods,
                         </ul>
                     </section>
                 )}
+
+                <EmailsAndViews document={document} />
 
                 <LinkedDocuments title="Credit notes" documents={document.credit_notes} money={money} />
                 <LinkedDocuments title="Delivery notes" documents={document.delivery_notes} money={money} />

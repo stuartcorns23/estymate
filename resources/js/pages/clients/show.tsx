@@ -1,4 +1,5 @@
 import DocumentStatusBadge from '@/components/document-status-badge';
+import { EmailLogList, ViewedIcon } from '@/components/email-log';
 import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import { formatDate, formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { type BreadcrumbItem, type Client, type DocumentStatus, type SharedData } from '@/types';
+import { type BreadcrumbItem, type Client, type DocumentStatus, type EmailLogEntry, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { Download, Eye, FileText, Mail, Pencil, Plus } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
@@ -29,6 +30,7 @@ interface ClientDocument {
     balance_due: number | null;
     currency: string;
     url: string;
+    last_viewed_at: string | null;
 }
 
 interface ClientPayment {
@@ -59,6 +61,7 @@ interface ClientShowProps {
     documents: ClientDocument[];
     payments: ClientPayment[];
     account: AccountEntry[];
+    emails: EmailLogEntry[];
     statement: { tax_year_start: string; email: string; message: string };
 }
 
@@ -70,7 +73,7 @@ const documentTabs: { type: DocumentKind; label: string }[] = [
     { type: 'deliverynote', label: 'Delivery notes' },
 ];
 
-type Tab = 'account' | DocumentKind | 'payments';
+type Tab = 'account' | DocumentKind | 'payments' | 'emails';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -234,7 +237,7 @@ function Empty({ children }: { children: string }) {
     return <div className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">{children}</div>;
 }
 
-export default function ClientShow({ client, currency, summary, documents, payments, account, statement }: ClientShowProps) {
+export default function ClientShow({ client, currency, summary, documents, payments, account, emails, statement }: ClientShowProps) {
     const { flash } = usePage<SharedData & { flash?: { status?: string } }>().props;
     const [tab, setTab] = useState<Tab>('account');
     const money = (pence: number) => formatMoney(pence, currency);
@@ -249,6 +252,7 @@ export default function ClientShow({ client, currency, summary, documents, payme
     const counts: Record<Tab, number> = {
         account: account.length,
         payments: payments.length,
+        emails: emails.length,
         ...(Object.fromEntries(documentTabs.map(({ type }) => [type, documents.filter((document) => document.type === type).length])) as Record<
             DocumentKind,
             number
@@ -258,6 +262,7 @@ export default function ClientShow({ client, currency, summary, documents, payme
         { value: 'account', label: 'Account' },
         ...documentTabs.map(({ type, label }) => ({ value: type as Tab, label })),
         { value: 'payments', label: 'Payments' },
+        { value: 'emails', label: 'Emails' },
     ];
     const shownDocuments = documents.filter((document) => document.type === tab);
     const tabLabel = documentTabs.find(({ type }) => type === tab)?.label.toLowerCase();
@@ -404,8 +409,16 @@ export default function ClientShow({ client, currency, summary, documents, payme
                                 </div>
                             ))}
 
+                        {tab === 'emails' &&
+                            (emails.length === 0 ? (
+                                <Empty>No emails sent to this client from Estymate yet.</Empty>
+                            ) : (
+                                <EmailLogList emails={emails} showDocument />
+                            ))}
+
                         {tab !== 'account' &&
                             tab !== 'payments' &&
+                            tab !== 'emails' &&
                             (shownDocuments.length === 0 ? (
                                 <Empty>{`No ${tabLabel} for this client yet.`}</Empty>
                             ) : (
@@ -434,7 +447,10 @@ export default function ClientShow({ client, currency, summary, documents, payme
                                                         </Link>
                                                     </td>
                                                     <td className="px-4 py-3">
-                                                        <DocumentStatusBadge status={document.status} overdue={document.is_overdue} />
+                                                        <span className="flex items-center gap-2">
+                                                            <DocumentStatusBadge status={document.status} overdue={document.is_overdue} />
+                                                            <ViewedIcon at={document.last_viewed_at} />
+                                                        </span>
                                                     </td>
                                                     <td className="px-4 py-3 whitespace-nowrap">{formatDate(document.issue_date)}</td>
                                                     <td className="hidden px-4 py-3 whitespace-nowrap sm:table-cell">

@@ -6,8 +6,10 @@ use App\Enums\DocumentStatus;
 use App\Enums\DocumentType;
 use App\Mail\InvoiceReminderMail;
 use App\Models\Document;
+use App\Models\EmailLog;
+use App\Support\Email\ClientMailer;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class SendInvoiceReminders extends Command
 {
@@ -39,7 +41,15 @@ class SendInvoiceReminders extends Command
             ->whereHas('client', fn ($query) => $query->withoutGlobalScopes()->whereNotNull('email'))
             ->with(['business', 'client', 'items'])
             ->each(function (Document $invoice) use (&$sent) {
-                Mail::to($invoice->client->email)->send(new InvoiceReminderMail($invoice));
+                try {
+                    ClientMailer::send($invoice->client->email, new InvoiceReminderMail($invoice), EmailLog::KIND_REMINDER, $invoice);
+                } catch (Throwable $e) {
+                    // It's in the email log as failed; try again on the next run.
+                    report($e);
+                    $this->error("Could not send a reminder for invoice {$invoice->number}.");
+
+                    return;
+                }
 
                 $invoice->reminders_sent++;
                 $invoice->last_reminder_at = now();

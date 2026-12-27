@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Mail\StatementMail;
 use App\Models\Client;
+use App\Models\EmailLog;
 use App\Support\ClientStatement;
+use App\Support\Email\ClientMailer;
 use App\Support\StatementPdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Statements of account: a client's invoices, payments and credits with a running balance, as a
@@ -43,7 +45,13 @@ class ClientStatementController extends Controller
             'message' => ['required', 'string', 'max:5000'],
         ]);
 
-        Mail::to($validated['email'])->send(new StatementMail($statement, $validated['message']));
+        try {
+            ClientMailer::send($validated['email'], new StatementMail($statement, $validated['message']), EmailLog::KIND_STATEMENT, client: $client);
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['email' => 'The email could not be sent. Please check the address and try again.']);
+        }
 
         return back()->with('status', "Statement sent to {$validated['email']}.");
     }

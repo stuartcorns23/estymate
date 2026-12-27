@@ -169,6 +169,23 @@ export interface DocumentSummary {
     client_name: string | null;
     total: number;
     currency: string;
+    last_viewed_at: string | null;
+}
+
+export type EmailStatus = 'sent' | 'delivered' | 'bounced' | 'complained' | 'failed';
+
+export interface EmailLogEntry {
+    id: number;
+    kind: string;
+    to: string;
+    subject: string;
+    status: EmailStatus;
+    status_label: string;
+    status_detail: string | null;
+    sent_at: string;
+    delivered_at: string | null;
+    opened_at: string | null;
+    document: { number: string; url: string } | null;
 }
 
 export interface Option {

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\DocumentType;
 use App\Models\Document;
+use App\Models\DocumentView;
 use App\Services\Stripe\StripeGateway;
 use App\Support\DocumentPdf;
+use App\Support\Email\DocumentViews;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -51,15 +53,29 @@ class PublicDocumentController extends Controller
                 'client_name' => $document->client->name,
                 'can_pay' => $document->canBePaidOnline(),
                 'pdf_url' => route('public.documents.pdf', $token),
+                'seen_url' => route('public.documents.seen', $token),
                 'pay_url' => route('public.documents.pay', $token),
             ],
             'justPaid' => $request->boolean('paid'),
         ]);
     }
 
-    public function pdf(string $token): HttpResponse
+    /**
+     * The online page reports that it was opened, once it has loaded in a browser. Recording the view
+     * from the page, rather than when the link is fetched, leaves out email security scanners that
+     * open every link in an email without running the page.
+     */
+    public function seen(Request $request, string $token): HttpResponse
+    {
+        DocumentViews::record($request, $this->find($token), DocumentView::KIND_PAGE);
+
+        return response()->noContent();
+    }
+
+    public function pdf(Request $request, string $token): HttpResponse
     {
         $document = $this->find($token);
+        DocumentViews::record($request, $document, DocumentView::KIND_PDF);
 
         return response(DocumentPdf::render($document), 200, [
             'Content-Type' => 'application/pdf',

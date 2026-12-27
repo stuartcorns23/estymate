@@ -11,6 +11,8 @@ use App\Enums\RecurringFrequency;
 use App\Http\Requests\DocumentRequest;
 use App\Models\Client;
 use App\Models\Document;
+use App\Models\DocumentView;
+use App\Models\EmailLog;
 use App\Models\DocumentItem;
 use App\Models\Payment;
 use App\Models\Product;
@@ -157,6 +159,23 @@ class DocumentController extends Controller
                 ] : null,
                 'refundable' => $document->refundable(),
                 'public_url' => $document->publicUrl(),
+                'emails' => EmailLog::where('document_id', $document->id)
+                    ->latest('id')->limit(25)->get()
+                    ->each->setRelation('document', $document)
+                    ->map->toListItem(),
+                'views' => [
+                    'count' => $document->view_count,
+                    'first_viewed_at' => $document->first_viewed_at?->toIso8601String(),
+                    'last_viewed_at' => $document->last_viewed_at?->toIso8601String(),
+                    'recent' => DocumentView::where('document_id', $document->id)
+                        ->latest('viewed_at')->limit(25)->get()
+                        ->map(fn (DocumentView $view) => [
+                            'id' => $view->id,
+                            'kind' => $view->kind,
+                            'device' => $view->device,
+                            'viewed_at' => $view->viewed_at->toIso8601String(),
+                        ]),
+                ],
                 'balance_due' => $document->balanceDue(),
                 'payments' => $document->payments->map(fn (Payment $payment) => [
                     'id' => $payment->id,
@@ -359,6 +378,7 @@ class DocumentController extends Controller
             'client_name' => $document->client?->name,
             'total' => $document->total,
             'currency' => $document->currency,
+            'last_viewed_at' => $document->last_viewed_at?->toIso8601String(),
         ];
     }
 

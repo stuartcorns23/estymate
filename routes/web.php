@@ -18,6 +18,7 @@ use App\Http\Controllers\InvoiceImportController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PublicDocumentController;
+use App\Http\Controllers\SesWebhookController;
 use App\Http\Controllers\RecurringInvoiceController;
 use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\TaxReturnController;
@@ -33,8 +34,10 @@ Route::get('/', function () {
 
 Route::get('d/{token}', [PublicDocumentController::class, 'show'])->name('public.documents.show');
 Route::get('d/{token}/pdf', [PublicDocumentController::class, 'pdf'])->name('public.documents.pdf');
+Route::post('d/{token}/seen', [PublicDocumentController::class, 'seen'])->middleware('throttle:30,1')->name('public.documents.seen');
 Route::post('d/{token}/pay', [PublicDocumentController::class, 'pay'])->middleware('throttle:10,1')->name('public.documents.pay');
 Route::post('stripe/webhook', StripeWebhookController::class)->name('stripe.webhook');
+Route::post('ses/webhook', SesWebhookController::class)->middleware('throttle:600,1')->name('ses.webhook');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('businesses/create', [BusinessController::class, 'create'])->name('businesses.create');
