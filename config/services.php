@@ -22,6 +22,14 @@ return [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+        // A configuration set that publishes delivery, bounce and complaint events to an SNS topic,
+        // which posts them to /ses/webhook for the email log.
+        'options' => array_filter(['ConfigurationSetName' => env('SES_CONFIGURATION_SET')]),
+    ],
+
+    // Optional: only accept SES webhook messages from this SNS topic.
+    'ses_webhook' => [
+        'topic_arn' => env('SES_WEBHOOK_TOPIC_ARN'),
     ],
 
     'resend' => [

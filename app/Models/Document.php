@@ -67,6 +67,9 @@ class Document extends Model
             'refund_method' => PaymentMethod::class,
             'last_reminder_at' => 'datetime',
             'sent_at' => 'datetime',
+            'first_viewed_at' => 'datetime',
+            'last_viewed_at' => 'datetime',
+            'view_count' => 'integer',
             'paid_at' => 'datetime',
         ];
     }

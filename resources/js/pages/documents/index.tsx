@@ -1,4 +1,5 @@
 import DocumentStatusBadge from '@/components/document-status-badge';
+import { ViewedIcon } from '@/components/email-log';
 import PageHeader from '@/components/page-header';
 import Pagination from '@/components/pagination';
 import PeriodFilter, { periodParam } from '@/components/period-filter';
@@ -185,7 +186,10 @@ export default function DocumentsIndex({ type, documents, filters, periods }: Do
                                             <td className="hidden px-4 py-3 whitespace-nowrap md:table-cell">{formatDate(document.due_date)}</td>
                                         )}
                                         <td className="px-4 py-3">
-                                            <DocumentStatusBadge status={document.status} overdue={document.is_overdue} />
+                                            <span className="flex items-center gap-2">
+                                                <DocumentStatusBadge status={document.status} overdue={document.is_overdue} />
+                                                <ViewedIcon at={document.last_viewed_at} />
+                                            </span>
                                         </td>
                                         {type.shows_prices && (
                                             <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">

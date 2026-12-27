@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ClientRequest;
 use App\Models\Client;
 use App\Models\Document;
+use App\Models\EmailLog;
 use App\Models\Payment;
 use App\Support\ClientStatement;
 use App\Tax\TaxYear;
@@ -73,6 +74,7 @@ class ClientController extends Controller
                 'balance_due' => $document->type->requestsPayment() ? $document->balanceDue() : null,
                 'currency' => $document->currency,
                 'url' => route("{$document->type->plural()}.show", $document),
+                'last_viewed_at' => $document->last_viewed_at?->toIso8601String(),
             ]);
 
         $payments = Payment::query()
@@ -104,6 +106,12 @@ class ClientController extends Controller
             ],
             'documents' => $documents,
             'payments' => $payments,
+            'emails' => EmailLog::where('client_id', $client->id)
+                ->with('document')
+                ->latest('id')
+                ->limit(50)
+                ->get()
+                ->map->toListItem(),
             'account' => collect($statement->entries)->map(fn (array $entry) => [
                 ...$entry,
                 'date' => $entry['date']->toDateString(),

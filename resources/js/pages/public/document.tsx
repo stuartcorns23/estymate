@@ -4,7 +4,7 @@ import { formatDate, formatMoney, formatRate } from '@/lib/money';
 import { type DocumentStatus } from '@/types';
 import { Head, router } from '@inertiajs/react';
 import { CheckCircle2, CreditCard, Download } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface PublicDocumentProps {
     document: {
@@ -42,6 +42,7 @@ interface PublicDocumentProps {
         can_pay: boolean;
         pdf_url: string;
         pay_url: string;
+        seen_url: string;
     };
     justPaid: boolean;
 }
@@ -51,6 +52,14 @@ export default function PublicDocument({ document, justPaid }: PublicDocumentPro
     const money = (pence: number) => formatMoney(pence, document.currency);
     const requestsPayment = document.requests_payment;
     const showsPrices = document.shows_prices;
+
+    // Tell the business the client has opened this page. Done from the browser, not when the link is
+    // fetched, so email link scanners that never run the page don't count as the client viewing it.
+    useEffect(() => {
+        if (!navigator.sendBeacon?.(document.seen_url)) {
+            fetch(document.seen_url, { method: 'POST', keepalive: true }).catch(() => {});
+        }
+    }, [document.seen_url]);
 
     const pay = () => {
         setPaying(true);

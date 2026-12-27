@@ -19,8 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        // Stripe signs its webhooks, so they don't carry a CSRF token.
-        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'billing/webhook']);
+        // Stripe and Amazon SNS sign their webhooks, so they don't carry a CSRF token. The client's
+        // document page reports a view with a plain beacon, which only records that it was opened.
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'billing/webhook', 'ses/webhook', 'd/*/seen']);
 
         $middleware->alias([
             'business' => EnsureCurrentBusiness::class,

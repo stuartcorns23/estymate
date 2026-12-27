@@ -9,7 +9,8 @@ use App\Mail\DocumentMail;
 use App\Models\Document;
 use App\Models\RecurringInvoice;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
+use App\Models\EmailLog;
+use App\Support\Email\ClientMailer;
 
 class IssueRecurringInvoice
 {
@@ -46,7 +47,7 @@ class IssueRecurringInvoice
         });
 
         if ($schedule->auto_send && $invoice->client->email) {
-            Mail::to($invoice->client->email)->send(new DocumentMail($invoice, DocumentActionController::defaultMessage($invoice)));
+            ClientMailer::send($invoice->client->email, new DocumentMail($invoice, DocumentActionController::defaultMessage($invoice)), EmailLog::KIND_DOCUMENT, $invoice);
 
             $invoice->status = DocumentStatus::Sent;
             $invoice->sent_at = now();
