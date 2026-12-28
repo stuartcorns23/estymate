@@ -1,4 +1,5 @@
 import HeadingSmall from '@/components/heading-small';
+import PlanFeatures from '@/components/plan-features';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -38,10 +39,6 @@ interface BillingProps {
 
 type Interval = 'month' | 'year';
 
-function limitText(limit: number | null, unit: string) {
-    return limit === null ? `Unlimited ${unit}` : `${limit} ${unit}`;
-}
-
 export default function Billing({ plan, usage, plans, subscription, trial_ends_at, comped, stripeConfigured, canManage }: BillingProps) {
     const { flash } = usePage<SharedData & { flash?: { status?: string } }>().props;
     const subscribed = subscription !== null && subscription.status !== 'canceled';
@@ -52,8 +49,8 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Billing" />
 
-            <SettingsLayout>
-                <div className="space-y-6">
+            <SettingsLayout wide>
+                <div className="max-w-xl space-y-6">
                     <HeadingSmall title={`You're on the ${plan.name} plan`} description={describe()} />
 
                     {flash?.status && (
@@ -98,7 +95,7 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
                 {canManage && !comped && (
                     <div className="space-y-6">
                         <div className="flex flex-wrap items-end justify-between gap-4">
-                            <HeadingSmall title="Plans" description="Prices exclude VAT. Change or cancel at any time." />
+                            <HeadingSmall title="Plans" description="Change or cancel at any time." />
                             {offersYearly && (
                                 <div className="inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800">
                                     {(['month', 'year'] as const).map((value) => (
@@ -118,7 +115,7 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
                                 </div>
                             )}
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
                             {plans.map((option) => {
                                 const yearly = interval === 'year' && option.yearly_purchasable;
                                 const price = yearly ? option.yearly_price : option.price;
@@ -127,30 +124,27 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
                                 return (
                                     <div
                                         key={option.key}
-                                        className={cn('flex flex-col gap-3 rounded-lg border p-4', option.key === plan.key && 'border-primary')}
+                                        className={cn(
+                                            'bg-card relative flex flex-col gap-5 rounded-xl border p-5 shadow-xs',
+                                            option.key === plan.key && 'border-primary ring-primary ring-1',
+                                        )}
                                     >
-                                        <div>
-                                            <p className="font-medium">{option.name}</p>
-                                            <p className="text-2xl font-semibold">
-                                                {price === 0 ? 'Free' : formatMoney(price)}
-                                                {price > 0 && (
-                                                    <span className="text-muted-foreground text-sm font-normal"> /{yearly ? 'year' : 'month'}</span>
-                                                )}
+                                        {option.key === plan.key && (
+                                            <span className="bg-primary text-primary-foreground absolute -top-2.5 right-4 rounded-full px-2 py-0.5 text-xs font-medium">
+                                                Your plan
+                                            </span>
+                                        )}
+                                        <div className="space-y-1">
+                                            <p className="text-lg font-medium">{option.name}</p>
+                                            <p className="text-3xl font-semibold tracking-tight">
+                                                {formatMoney(price).replace(/\.00$/, '')}
+                                                <span className="text-muted-foreground text-sm font-normal"> /{yearly ? 'year' : 'month'}</span>
                                             </p>
                                             {yearly && saving > 0 && (
                                                 <p className="text-xs text-green-700 dark:text-green-400">Save {formatMoney(saving)} a year</p>
                                             )}
                                         </div>
-                                        <ul className="text-muted-foreground flex-1 space-y-1 text-sm">
-                                            <li>{limitText(option.limits.clients, 'clients')}</li>
-                                            <li>{limitText(option.limits.invoices_per_month, 'invoices a month')}</li>
-                                            <li>{limitText(option.limits.estimates_per_month, 'estimates a month')}</li>
-                                            <li>{limitText(option.limits.proformas_per_month, 'pro-forma invoices a month')}</li>
-                                            <li>{limitText(option.limits.deliverynotes_per_month, 'delivery notes a month')}</li>
-                                            <li>{limitText(option.limits.assistant_messages_per_month, 'assistant questions a month')}</li>
-                                            <li>{limitText(option.limits.team_members, option.limits.team_members === 1 ? 'user' : 'users')}</li>
-                                            {option.features?.tax_return && <li>Tax return figures</li>}
-                                        </ul>
+                                        <PlanFeatures plan={option} />
                                         {option.key === plan.key && !trial_ends_at ? (
                                             <Button variant="secondary" disabled>
                                                 Current plan
