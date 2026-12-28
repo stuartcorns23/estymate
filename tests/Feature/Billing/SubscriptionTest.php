@@ -24,6 +24,8 @@ class SubscriptionTest extends TestCase
         config([
             'plans.plans.starter.stripe_price' => 'price_starter',
             'plans.plans.starter.stripe_yearly_price' => 'price_starter_yearly',
+            'plans.plans.plus.stripe_price' => 'price_plus',
+            'plans.plans.plus.stripe_yearly_price' => 'price_plus_yearly',
             'plans.plans.pro.stripe_price' => 'price_pro',
             'plans.plans.pro.stripe_yearly_price' => 'price_pro_yearly',
         ]);
@@ -77,6 +79,19 @@ class SubscriptionTest extends TestCase
 
         $this->assertSame('starter', $this->business->fresh()->plan()->key);
         $this->assertFalse($this->business->fresh()->isOnFreeTrial());
+    }
+
+    public function test_plus_sits_between_starter_and_pro()
+    {
+        $this->endTrial();
+        $this->subscribeTo('price_plus');
+
+        $plan = $this->business->fresh()->plan();
+        $this->assertSame('plus', $plan->key);
+        $this->assertSame(200, $plan->limit('clients'));
+        $this->assertSame(200, $plan->limit('invoices_per_month'));
+        $this->assertSame(5, $plan->limit('team_members'));
+        $this->assertFalse($plan->hasFeature('tax_return'));
     }
 
     public function test_yearly_subscriptions_set_the_plan()
@@ -171,7 +186,7 @@ class SubscriptionTest extends TestCase
             ->component('settings/billing')
             ->where('plan.key', 'pro')
             ->where('usage.clients', 2)
-            ->has('plans', 3)
+            ->has('plans', 4)
             ->where('canManage', true));
     }
 
@@ -188,7 +203,9 @@ class SubscriptionTest extends TestCase
 
         $this->get('/')->assertInertia(fn ($page) => $page
             ->component('welcome')
-            ->has('plans', 3)
-            ->where('plans.1.name', 'Starter'));
+            ->has('plans', 4)
+            ->where('plans.1.name', 'Starter')
+            ->where('plans.2.name', 'Plus')
+            ->where('plans.3.name', 'Pro'));
     }
 }

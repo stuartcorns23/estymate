@@ -68,6 +68,26 @@ return [
             ],
         ],
 
+        'plus' => [
+            'name' => 'Plus',
+            'price' => 1600,
+            'yearly_price' => 16000,
+            'stripe_price' => env('STRIPE_PRICE_PLUS'),
+            'stripe_yearly_price' => env('STRIPE_PRICE_PLUS_YEARLY'),
+            'limits' => [
+                'clients' => 200,
+                'invoices_per_month' => 200,
+                'estimates_per_month' => 200,
+                'proformas_per_month' => 200,
+                'deliverynotes_per_month' => 200,
+                'team_members' => 5,
+                'assistant_messages_per_month' => 500,
+            ],
+            'features' => [
+                'tax_return' => false,
+            ],
+        ],
+
         'pro' => [
             'name' => 'Pro',
             'price' => 2400,
