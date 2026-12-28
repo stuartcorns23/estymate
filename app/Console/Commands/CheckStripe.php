@@ -77,6 +77,12 @@ class CheckStripe extends Command
             return;
         }
 
+        if (! str_starts_with($priceId, 'price_')) {
+            $this->problem("{$label}: {$priceId} isn't a Stripe price id. Copy the id starting price_ from the product's price in the Stripe Dashboard.");
+
+            return;
+        }
+
         try {
             $price = $stripe->prices->retrieve($priceId);
         } catch (ApiErrorException $e) {
