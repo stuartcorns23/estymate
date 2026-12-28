@@ -55,7 +55,7 @@ export default function Welcome({ plans, trialDays }: { plans: PlanInfo[]; trial
 
                 <section className="mx-auto w-full max-w-5xl space-y-6 p-6 pb-16">
                     <h2 className="text-2xl font-semibold tracking-tight">Simple pricing</h2>
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {plans.map((plan) => (
                             <div key={plan.key} className="bg-card flex flex-col gap-3 rounded-xl border p-6">
                                 <p className="font-medium">{plan.name}</p>

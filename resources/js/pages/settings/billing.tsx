@@ -118,7 +118,7 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
                                 </div>
                             )}
                         </div>
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                             {plans.map((option) => {
                                 const yearly = interval === 'year' && option.yearly_purchasable;
                                 const price = yearly ? option.yearly_price : option.price;

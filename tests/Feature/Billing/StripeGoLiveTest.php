@@ -29,6 +29,8 @@ class StripeGoLiveTest extends TestCase
             'cashier.webhook.secret' => 'whsec_billing',
             'plans.plans.starter.stripe_price' => 'price_starter',
             'plans.plans.starter.stripe_yearly_price' => 'price_starter_yearly',
+            'plans.plans.plus.stripe_price' => 'price_plus',
+            'plans.plans.plus.stripe_yearly_price' => 'price_plus_yearly',
             'plans.plans.pro.stripe_price' => 'price_pro',
             'plans.plans.pro.stripe_yearly_price' => 'price_pro_yearly',
         ]);
@@ -51,6 +53,8 @@ class StripeGoLiveTest extends TestCase
         $http = new FakeStripeHttp(array_merge([
             'GET /v1/prices/price_starter' => $price('price_starter', 900, 'month'),
             'GET /v1/prices/price_starter_yearly' => $price('price_starter_yearly', 9000, 'year'),
+            'GET /v1/prices/price_plus' => $price('price_plus', 1600, 'month'),
+            'GET /v1/prices/price_plus_yearly' => $price('price_plus_yearly', 16000, 'year'),
             'GET /v1/prices/price_pro' => $price('price_pro', 2400, 'month'),
             'GET /v1/prices/price_pro_yearly' => $price('price_pro_yearly', 24000, 'year'),
             'GET /v1/webhook_endpoints' => ['object' => 'list', 'has_more' => false, 'url' => '/v1/webhook_endpoints', 'data' => [
