@@ -100,7 +100,7 @@ class StripeGoLiveTest extends TestCase
             'GET /v1/prices/price_pro' => ['id' => 'price_pro', 'object' => 'price', 'active' => true, 'currency' => 'gbp', 'unit_amount' => 2000, 'recurring' => ['interval' => 'month']],
             'GET /v1/webhook_endpoints' => ['object' => 'list', 'has_more' => false, 'url' => '/v1/webhook_endpoints', 'data' => []],
         ]);
-        config(['plans.plans.starter.stripe_yearly_price' => null]);
+        config(['plans.plans.starter.stripe_yearly_price' => null, 'plans.plans.pro.stripe_yearly_price' => '240.00']);
         User::factory()->withBusiness()->create()->currentBusiness->forceFill(['stripe_id' => 'cus_sandbox'])->save();
 
         [$code, $output] = $this->check();
@@ -108,6 +108,7 @@ class StripeGoLiveTest extends TestCase
         $this->assertSame(1, $code, $output);
         $this->assertStringContainsString('Starter (yearly): no Stripe price id', $output);
         $this->assertStringContainsString('amount is 20.00, Estymate shows 24.00', $output);
+        $this->assertStringContainsString("Pro (yearly): 240.00 isn't a Stripe price id", $output);
         $this->assertStringContainsString('no enabled endpoint for https://app.estymate.test/stripe/webhook', $output);
         $this->assertStringContainsString('stripe:forget-sandbox', $output);
     }

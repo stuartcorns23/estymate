@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Settings;
 
 use App\Billing\Plan;
 use App\Http\Controllers\Controller;
+use App\Models\Business;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\InvalidRequestException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class BillingController extends Controller
@@ -57,19 +60,25 @@ class BillingController extends Controller
             return $this->portal($request);
         }
 
-        $subscription = $business->newSubscription('default', $price)->allowPromotionCodes();
-        $options = [
-            'success_url' => route('billing.edit').'?subscribed=1',
-            'cancel_url' => route('billing.edit'),
-        ];
+        try {
+            $this->forgetMissingCustomer($business);
 
-        // Stripe Tax needs the customer's address to work out VAT, and UK businesses can add their VAT number.
-        if (config('plans.stripe_tax')) {
-            $subscription->collectTaxIds();
-            $options['customer_update'] = ['address' => 'auto'];
+            $subscription = $business->newSubscription('default', $price)->allowPromotionCodes();
+            $options = [
+                'success_url' => route('billing.edit').'?subscribed=1',
+                'cancel_url' => route('billing.edit'),
+            ];
+
+            // Stripe Tax needs the customer's address to work out VAT, and UK businesses can add their VAT number.
+            if (config('plans.stripe_tax')) {
+                $subscription->collectTaxIds();
+                $options['customer_update'] = ['address' => 'auto'];
+            }
+
+            $checkout = $subscription->checkout($options);
+        } catch (ApiErrorException $e) {
+            return $this->stripeFailed($e);
         }
-
-        $checkout = $subscription->checkout($options);
 
         return Inertia::location($checkout->url);
     }
@@ -83,6 +92,46 @@ class BillingController extends Controller
 
         Gate::authorize('update', $business);
 
-        return Inertia::location($business->billingPortalUrl(route('billing.edit')));
+        try {
+            $url = $business->billingPortalUrl(route('billing.edit'));
+        } catch (ApiErrorException $e) {
+            return $this->stripeFailed($e);
+        }
+
+        return Inertia::location($url);
+    }
+
+    /**
+     * Drop a saved Stripe customer id that Stripe no longer knows, such as one saved
+     * with sandbox keys before going live, or a customer deleted in the Stripe Dashboard.
+     * Checkout then creates a new customer instead of failing.
+     */
+    private function forgetMissingCustomer(Business $business): void
+    {
+        if (! $business->hasStripeId()) {
+            return;
+        }
+
+        try {
+            if (! ($business->asStripeCustomer()->deleted ?? false)) {
+                return;
+            }
+        } catch (InvalidRequestException $e) {
+            if ($e->getStripeCode() !== 'resource_missing') {
+                throw $e;
+            }
+        }
+
+        $business->forceFill(['stripe_id' => null, 'pm_type' => null, 'pm_last_four' => null])->save();
+    }
+
+    /**
+     * Log the Stripe error and explain it on the billing page instead of showing a server error.
+     */
+    private function stripeFailed(ApiErrorException $e): HttpResponse
+    {
+        report($e);
+
+        return to_route('billing.edit')->with('status', "Stripe couldn't open the subscription page just now, so nothing has changed. Please try again in a few minutes. If it keeps happening, contact support.");
     }
 }
