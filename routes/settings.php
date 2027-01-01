@@ -41,6 +41,7 @@ Route::middleware(['auth', 'business'])->group(function () {
 
     Route::get('settings/billing', [BillingController::class, 'edit'])->name('billing.edit');
     Route::post('settings/billing/checkout/{plan}', [BillingController::class, 'checkout'])->name('billing.checkout');
+    Route::post('settings/billing/code', [BillingController::class, 'redeem'])->middleware('throttle:10,1')->name('billing.code');
     Route::post('settings/billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
 
     Route::get('settings/payments', [PaymentsController::class, 'edit'])->name('payments.edit');

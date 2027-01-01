@@ -1,12 +1,14 @@
 import HeadingSmall from '@/components/heading-small';
+import InputError from '@/components/input-error';
 import PlanFeatures from '@/components/plan-features';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { formatDate, formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { type BreadcrumbItem, type PlanInfo, type SharedData } from '@/types';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -33,17 +35,29 @@ interface BillingProps {
     subscription: { status: string; interval: Interval; on_grace_period: boolean; ends_at: string | null } | null;
     trial_ends_at: string | null;
     comped: boolean;
+    canRedeemCode: boolean;
     stripeConfigured: boolean;
     canManage: boolean;
 }
 
 type Interval = 'month' | 'year';
 
-export default function Billing({ plan, usage, plans, subscription, trial_ends_at, comped, stripeConfigured, canManage }: BillingProps) {
+export default function Billing({
+    plan,
+    usage,
+    plans,
+    subscription,
+    trial_ends_at,
+    comped,
+    canRedeemCode,
+    stripeConfigured,
+    canManage,
+}: BillingProps) {
     const { flash } = usePage<SharedData & { flash?: { status?: string } }>().props;
     const subscribed = subscription !== null && subscription.status !== 'canceled';
     const offersYearly = plans.some((option) => option.yearly_purchasable);
     const [interval, setBillingInterval] = useState<Interval>(subscription?.interval ?? 'month');
+    const codeForm = useForm({ code: '' });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -84,6 +98,34 @@ export default function Billing({ plan, usage, plans, subscription, trial_ends_a
                             );
                         })}
                     </ul>
+
+                    {canManage && canRedeemCode && (
+                        <form
+                            className="space-y-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                codeForm.post(route('billing.code'), { preserveScroll: true, onSuccess: () => codeForm.reset() });
+                            }}
+                        >
+                            <label htmlFor="trial-code" className="text-sm font-medium">
+                                Have a trial code?
+                            </label>
+                            <div className="flex gap-2">
+                                <Input
+                                    id="trial-code"
+                                    className="uppercase"
+                                    autoComplete="off"
+                                    placeholder="e.g. LAUNCH60"
+                                    value={codeForm.data.code}
+                                    onChange={(e) => codeForm.setData('code', e.target.value)}
+                                />
+                                <Button type="submit" variant="outline" disabled={codeForm.processing || codeForm.data.code.trim() === ''}>
+                                    Apply
+                                </Button>
+                            </div>
+                            <InputError message={codeForm.errors.code} />
+                        </form>
+                    )}
 
                     {canManage && subscribed && stripeConfigured && (
                         <Button variant="outline" onClick={() => router.post(route('billing.portal'))}>

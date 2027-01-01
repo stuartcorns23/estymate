@@ -100,6 +100,8 @@ class Business extends Model
         'pm_type',
         'pm_last_four',
         'plan_override',
+        'trial_plan',
+        'trial_code_id',
         'document_logo_path',
         'document_signature_path',
     ];
@@ -246,7 +248,7 @@ class Business extends Model
         }
 
         if ($this->onGenericTrial()) {
-            return Plan::find(config('plans.trial_plan'));
+            return Plan::find($this->trial_plan ?? config('plans.trial_plan'));
         }
 
         return Plan::find(config('plans.default'));

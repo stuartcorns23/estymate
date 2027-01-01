@@ -1,6 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
-import { FormEventHandler } from 'react';
+import { FormEventHandler, useState } from 'react';
 
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
@@ -14,15 +14,22 @@ interface RegisterForm {
     email: string;
     password: string;
     password_confirmation: string;
+    trial_code: string;
 }
 
-export default function Register() {
+interface RegisterProps {
+    trialCode: { code: string; plan: string; days: number } | null;
+}
+
+export default function Register({ trialCode }: RegisterProps) {
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
         email: '',
         password: '',
         password_confirmation: '',
+        trial_code: trialCode?.code ?? '',
     });
+    const [showCode, setShowCode] = useState(trialCode !== null);
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
@@ -34,6 +41,11 @@ export default function Register() {
     return (
         <AuthLayout title="Create an account" description="Enter your details below to create your account">
             <Head title="Register" />
+            {trialCode && (
+                <p className="rounded-lg border border-green-200 bg-green-50 p-3 text-center text-sm text-green-900 dark:border-green-900 dark:bg-green-950 dark:text-green-100">
+                    Your code gives you {trialCode.days} days of {trialCode.plan} free. No card needed.
+                </p>
+            )}
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
@@ -101,7 +113,33 @@ export default function Register() {
                         <InputError message={errors.password_confirmation} />
                     </div>
 
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
+                    {showCode || errors.trial_code ? (
+                        <div className="grid gap-2">
+                            <Label htmlFor="trial_code">Trial code (optional)</Label>
+                            <Input
+                                id="trial_code"
+                                type="text"
+                                tabIndex={5}
+                                autoComplete="off"
+                                className="uppercase"
+                                value={data.trial_code}
+                                onChange={(e) => setData('trial_code', e.target.value)}
+                                disabled={processing}
+                                placeholder="e.g. LAUNCH60"
+                            />
+                            <InputError message={errors.trial_code} />
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            className="text-muted-foreground -mt-2 text-left text-sm underline-offset-4 hover:underline"
+                            onClick={() => setShowCode(true)}
+                        >
+                            Have a trial code?
+                        </button>
+                    )}
+
+                    <Button type="submit" className="mt-2 w-full" tabIndex={6} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Create account
                     </Button>
@@ -109,7 +147,7 @@ export default function Register() {
 
                 <div className="text-muted-foreground text-center text-sm">
                     Already have an account?{' '}
-                    <TextLink href={route('login')} tabIndex={6}>
+                    <TextLink href={route('login')} tabIndex={7}>
                         Log in
                     </TextLink>
                 </div>
