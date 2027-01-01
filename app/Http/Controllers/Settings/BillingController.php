@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Settings;
 use App\Billing\Plan;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Models\TrialCode;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -36,6 +38,7 @@ class BillingController extends Controller
             ] : null,
             'trial_ends_at' => $business->isOnFreeTrial() ? $business->trial_ends_at->toDateString() : null,
             'comped' => $business->plan_override !== null,
+            'canRedeemCode' => TrialCode::problemFor($business) === null,
             'stripeConfigured' => filled(config('cashier.secret')),
             'canManage' => $request->user()->can('update', $business),
         ]);
@@ -81,6 +84,23 @@ class BillingController extends Controller
         }
 
         return Inertia::location($checkout->url);
+    }
+
+    /**
+     * Use a trial code on the current business.
+     */
+    public function redeem(Request $request): RedirectResponse
+    {
+        $business = $request->user()->currentBusiness;
+
+        Gate::authorize('update', $business);
+
+        $request->validate(['code' => 'required|string|max:50']);
+
+        $code = TrialCode::findUsable($request->input('code'));
+        $code->redeem($business);
+
+        return to_route('billing.edit')->with('status', "Code applied. You're on a free trial of {$code->planModel()->name} until {$business->trial_ends_at->format('j F Y')}.");
     }
 
     /**
